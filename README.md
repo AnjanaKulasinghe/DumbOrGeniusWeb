@@ -48,3 +48,17 @@ cd DumbOrGenius_Web
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
+
+## SEO maintenance
+
+The canonical URL for the homepage is `https://dog.koungasolutions.co.nz/`.
+Query parameters such as UTM and referral values remain on the requested URL
+for analytics; the homepage canonical intentionally points to the clean URL.
+Each standalone policy page has its own canonical. `robots.txt` allows crawling
+and references `sitemap.xml`. Keep these files in sync when adding or removing
+independent pages. GitHub Pages must have **Enforce HTTPS** enabled in the Pages
+settings; that hosting setting cannot be configured by this repository.
+
+Run `python3 scripts/check_seo.py` after editing page metadata or sitemap files.
+The post-deployment redirect and live-file checks are documented in
+`SEO_REMEDIATION.md`.
