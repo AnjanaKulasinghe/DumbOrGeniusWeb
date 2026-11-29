@@ -22,21 +22,48 @@ No design, page copy, animations, interactions, or responsive styles were change
 
 ## Verification
 
-Run:
+Local regression check, run before deployment:
 
 ```sh
 python3 scripts/check_seo.py
+git diff --check
 ```
 
-The check verifies one absolute canonical per HTML page, canonical/Open Graph consistency, absence of `index.html` navigation links, sitemap membership, crawl directives, and that independent pages remain self-canonical.
+Both passed. The script verifies one absolute canonical per HTML page, canonical/Open Graph consistency, absence of `index.html` navigation links, sitemap membership, crawl directives, and that independent pages remain self-canonical.
 
-Live HTTP checks could not be completed in this environment: DNS resolution for `dog.koungasolutions.co.nz` failed. The repository's README instructs the maintainer to enable GitHub Pages **Enforce HTTPS**, but the live Pages setting and redirect behavior need post-deployment confirmation.
+## Deployment
 
-## Post-deployment validation
+- Pushed branch: `main` → `origin/main`
+- Deployment commit: `3b5c905ee4b2c9d8f6692e8a1a2c8d9e810d37c7` (`Add canonical SEO signals and sitemap`)
+- Deployment provider: existing GitHub Pages hosting for `dog.koungasolutions.co.nz`
+- Live checks performed: 30 November 2026 (Pacific/Auckland)
 
-1. Confirm in GitHub **Settings → Pages** that **Enforce HTTPS** is enabled.
-2. Run `curl -sSIL http://dog.koungasolutions.co.nz/` and confirm a permanent redirect (301 or 308) to `https://dog.koungasolutions.co.nz/`.
-3. Fetch `https://dog.koungasolutions.co.nz/`, `https://dog.koungasolutions.co.nz/index.html`, and a homepage URL with UTM/referral parameters. Confirm the response serves normally and each HTML response has exactly one canonical to `https://dog.koungasolutions.co.nz/`; confirm analytics still receives query parameters.
-4. Fetch each policy page and confirm its canonical remains its own `.html` URL.
-5. Confirm `https://dog.koungasolutions.co.nz/robots.txt` and `/sitemap.xml` return 200, are not blocked by robots rules, and that every sitemap URL matches a canonical.
-6. In Search Console, inspect the live URLs, then request indexing for the preferred homepage and sitemap. Allow recrawl before judging whether the duplicate and redirect reports clear.
+## Live verification results
+
+All requested public HTTP checks passed after the push:
+
+- `https://dog.koungasolutions.co.nz/` returned HTTP 200, with exactly one absolute canonical and one Open Graph URL, both `https://dog.koungasolutions.co.nz/`.
+- The original AppAgg URL returned HTTP 200. Its exact `from`, `utm_campaign`, `utm_medium`, and `utm_source` values remained in the final request URL; the response declared the clean root canonical and matching Open Graph URL.
+- `/index.html` returned HTTP 200 and declared the root homepage canonical.
+- `age-suitability.html`, `child-safety.html`, `privacy.html`, and `terms.html` each returned HTTP 200 and had exactly one self-referencing canonical and matching Open Graph URL.
+- Both `/sitemap.xml` and `/robots.txt` returned HTTP 200. The sitemap contained exactly the five canonical pages. Robots allowed crawling and referenced `https://dog.koungasolutions.co.nz/sitemap.xml`.
+- HTTP requests for `/`, `/index.html`, and the AppAgg tagged URL each returned one 301 to the same HTTPS URL, followed by HTTP 200. The referral query survived the HTTP redirect. No loops or multi-hop redirect chains were observed.
+- Checked 59 same-origin navigation links and fragment targets across the five HTML pages; all resolved successfully.
+
+Visual and functional regression review: the commit changed no CSS or JavaScript files. HTML changes are limited to head metadata and home-navigation destinations; all checked internal destinations and fragments resolve on the live site. No design, copy, animation, interaction, or responsive-style changes were made.
+
+## Outstanding limitations and follow-up
+
+- The live responses and query retention were verified, but this static site contains no analytics event implementation. These checks confirm that tracking parameters remain available in the landing URL; they do not independently confirm ingestion by an external analytics service.
+- Search Console's recrawl and index-selection outcome cannot be confirmed from the website deployment. Inspect the live homepage in Search Console and allow recrawling before expecting its duplicate and HTTP-redirect reports to update.
+- To repeat the live redirect checks manually:
+
+```sh
+curl -sSIL --max-redirs 10 'http://dog.koungasolutions.co.nz/'
+curl -sSIL --max-redirs 10 'http://dog.koungasolutions.co.nz/index.html'
+curl -sSIL --max-redirs 10 'http://dog.koungasolutions.co.nz/?from=AppAgg.com&utm_campaign=AppAgg.com&utm_medium=referral&utm_source=AppAgg.com'
+curl -sSI 'https://dog.koungasolutions.co.nz/'
+curl -sSI 'https://dog.koungasolutions.co.nz/robots.txt'
+curl -sSI 'https://dog.koungasolutions.co.nz/sitemap.xml'
+python3 scripts/check_seo.py
+```
